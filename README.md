@@ -27,7 +27,26 @@ dotnet run
 
 The application uses SQLite, so you don't need to install or configure a separate database server.
 
-You can also use Swagger to test the APIs.
+## Testing the APIs
+
+The APIs can be tested using **Postman** or **HTTPie**.
+
+Each request must include the `X-Tenant-Id` header.
+
+For example, using HTTPie:
+
+```bash
+http GET https://localhost:5001/api/customers/1/policy X-Tenant-Id:1
+```
+
+You can also use Postman by adding the following header:
+
+```text
+Key: X-Tenant-Id
+Value: 1
+```
+
+Swagger is also available during development, but Postman or HTTPie can be used to test the APIs more easily with different tenant IDs.
 
 ## Tenant Isolation
 
@@ -45,7 +64,7 @@ EF Core global query filters are used to make sure that customers and policies a
 
 For example, if Tenant 1 tries to request a customer that belongs to Tenant 2, the API will return `404 Not Found` instead of returning Tenant 2's data.
 
-The controllers do not take the tenant ID from the URL or query parameters. This helps prevent a user from simply changing a tenant ID in the request to access another tenant's data.
+The controllers do not take the tenant ID from the URL or query parameters. This helps prevent a user from simply changing a tenant ID in the URL to access another tenant's data.
 
 ## Production Considerations
 
