@@ -1,0 +1,6 @@
+@TenantPolicyDemo_HostAddress = http://localhost:5023
+
+GET {{TenantPolicyDemo_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
