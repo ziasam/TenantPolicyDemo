@@ -1,6 +1,7 @@
 ﻿using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using TenantPolicyDemo.Data;
+using TenantPolicyDemo.Models;
 using TenantPolicyDemo.Services;
 
 namespace TenantPolicyDemo.Tests;
@@ -35,6 +36,110 @@ public class IsolationTestTenant
         public TestTenantService(int tenantId)
         {
             TenantId = tenantId;
+        }
+    }
+
+    [Fact]
+    public async Task AccessOwnCustomerPolicy()
+    {
+        var (db, connection) = CreateDbContext(1);
+
+        try
+        {
+            var tenant = new Tenant
+            {
+                Name = "Tenant 1"
+            };
+
+            db.Tenants.Add(tenant);
+            await db.SaveChangesAsync();
+
+            var customer = new Customer
+            {
+                TenantId = tenant.Id,
+                Name = "John Doe"
+            };
+
+            db.Customers.Add(customer);
+            await db.SaveChangesAsync();
+
+            var policy = new Policy
+            {
+                CustomerId = customer.Id,
+                PolicyNumber = "PL101",
+                ExpirationDate = DateOnly.FromDateTime(
+                    DateTime.UtcNow.AddDays(10)),
+                PremiumAmount = 1500
+            };
+
+            db.Policies.Add(policy);
+            await db.SaveChangesAsync();
+
+            var result = await db.Policies
+                .FirstOrDefaultAsync(p =>
+                    p.CustomerId == customer.Id);
+
+            Assert.NotNull(result);
+            Assert.Equal("PL101", result.PolicyNumber);
+        }
+        finally
+        {
+            await db.DisposeAsync();
+            await connection.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public async Task CannotAccessOwnCustomerPolicy()
+    {
+        var (db, connection) = CreateDbContext(1);
+
+        try
+        {
+            var tenant1 = new Tenant
+            {
+                Name = "Tenant 1"
+            };
+
+            var tenant2 = new Tenant
+            {
+                Name = "Tenant 2"
+            };
+
+            db.Tenants.AddRange(tenant1, tenant2);
+            await db.SaveChangesAsync();
+
+            var customer2 = new Customer
+            {
+                TenantId = tenant2.Id,
+                Name = "Tenant 2 Customer"
+            };
+
+            db.Customers.Add(customer2);
+            await db.SaveChangesAsync();
+
+            var policy2 = new Policy
+            {
+                CustomerId = customer2.Id,
+                PolicyNumber = "PL201",
+                ExpirationDate = DateOnly.FromDateTime(
+                    DateTime.UtcNow.AddDays(10)),
+                PremiumAmount = 3000
+            };
+
+            db.Policies.Add(policy2);
+            await db.SaveChangesAsync();
+
+            var result = await db.Policies
+                .FirstOrDefaultAsync(p =>
+                    p.CustomerId == customer2.Id);
+
+            Assert.Null(result);
+        }
+        finally
+        {
+            await db.DisposeAsync();
+            await connection.DisposeAsync();
         }
     }
 }
