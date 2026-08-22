@@ -23,7 +23,7 @@ namespace TenantPolicyDemo.Controllers
             if (withinDays < 0)
             {
                 return BadRequest(
-                    "withinDays must be greater than or equal to zero.");
+                    "Within days must be greater than or equal to zero.");
             }
 
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
