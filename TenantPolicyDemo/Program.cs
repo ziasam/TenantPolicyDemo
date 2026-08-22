@@ -32,4 +32,14 @@ app.UseHttpsRedirection();
 
 app.MapControllers();
 
+//using (var scope = app.Services.CreateScope())
+//{
+//    var db = scope.ServiceProvider
+//        .GetRequiredService<TenantPolicyDemoDbContext>();
+
+//    db.Database.Migrate();
+
+//    DbSeeder.Seed(db);
+//}
+
 app.Run();
