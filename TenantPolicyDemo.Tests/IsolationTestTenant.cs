@@ -142,4 +142,85 @@ public class IsolationTestTenant
             await connection.DisposeAsync();
         }
     }
+
+    [Fact]
+    public async Task ExpiringPoliciesOnlyReturnCurrentTenantsPolicies()
+    {
+        var (db, connection) = CreateDbContext(1);
+
+        try
+        {
+            var tenant1 = new Tenant
+            {
+                Name = "Tenant 1"
+            };
+
+            var tenant2 = new Tenant
+            {
+                Name = "Tenant 2"
+            };
+
+            db.Tenants.AddRange(tenant1, tenant2);
+            await db.SaveChangesAsync();
+
+            var customer1 = new Customer
+            {
+                TenantId = tenant1.Id,
+                Name = "Tenant 1 Customer"
+            };
+
+            var customer2 = new Customer
+            {
+                TenantId = tenant2.Id,
+                Name = "Tenant 2 Customer"
+            };
+
+            db.Customers.AddRange(customer1, customer2);
+            await db.SaveChangesAsync();
+
+            var tenant1Policy = new Policy
+            {
+                CustomerId = customer1.Id,
+                PolicyNumber = "POL-1001",
+                ExpirationDate = DateOnly.FromDateTime(
+                    DateTime.UtcNow.AddDays(10)),
+                PremiumAmount = 1000
+            };
+
+            var tenant2Policy = new Policy
+            {
+                CustomerId = customer2.Id,
+                PolicyNumber = "POL-2001",
+                ExpirationDate = DateOnly.FromDateTime(
+                    DateTime.UtcNow.AddDays(5)),
+                PremiumAmount = 2000
+            };
+
+            db.Policies.AddRange(
+                tenant1Policy,
+                tenant2Policy);
+
+            await db.SaveChangesAsync();
+
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var endDate = today.AddDays(30);
+
+            var results = await db.Policies
+                .Where(p =>
+                    p.ExpirationDate >= today &&
+                    p.ExpirationDate <= endDate)
+                .ToListAsync();
+
+            Assert.Single(results);
+
+            Assert.Equal(
+                "POL-1001",
+                results[0].PolicyNumber);
+        }
+        finally
+        {
+            await db.DisposeAsync();
+            await connection.DisposeAsync();
+        }
+    }
 }
