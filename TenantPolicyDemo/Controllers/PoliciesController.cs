@@ -45,5 +45,25 @@ namespace TenantPolicyDemo.Controllers
 
             return Ok(policies);
         }
+
+        [HttpGet("{policyId:int}/expiration")]
+        public async Task<IActionResult> GetExpiration(int policyId)
+        {
+            var policy = await _db.Policies
+                .Where(p => p.Id == policyId)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.ExpirationDate
+                })
+                .FirstOrDefaultAsync();
+
+            if (policy == null)
+            {
+                return NotFound();
+            }
+
+            return Ok(policy);
+        }
     }
 }
